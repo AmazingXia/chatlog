@@ -14,6 +14,7 @@ import (
 const (
 	FilterRegionType  = "MALLOC_NANO"
 	FilterRegionType2 = "MALLOC_SMALL"
+	FilterRegionType3 = "MALLOC_TINY"
 	FilterSHRMOD      = "SM=PRV"
 	EmptyFlag         = "(empty)"
 	CommandVmmap      = "vmmap"
@@ -124,16 +125,21 @@ func MemRegionsFilter(regions []MemRegion) []MemRegion {
 
 	// Determine which region type to filter based on Darwin version
 	version := DarwinVersion()
-	targetRegionType := FilterRegionType // Default to MALLOC_NANO
+	targetRegionTypes := map[string]bool{
+		FilterRegionType: true,
+	}
 	if strings.HasPrefix(version, "25") {
-		targetRegionType = FilterRegionType2 // Use MALLOC_SMALL for Darwin 25.x
+		targetRegionTypes = map[string]bool{
+			FilterRegionType2: true,
+			FilterRegionType3: true,
+		}
 	}
 
 	for _, region := range regions {
 		if region.Empty {
 			continue
 		}
-		if region.RegionType == targetRegionType {
+		if targetRegionTypes[region.RegionType] {
 			filteredRegions = append(filteredRegions, region)
 		}
 	}
